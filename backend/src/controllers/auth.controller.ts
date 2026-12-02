@@ -1,4 +1,4 @@
-﻿import { Response, NextFunction } from 'express';
+import { Response, NextFunction } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { getFirebaseAdmin } from '../config/firebase';
 import { prisma } from '../config/database';
@@ -14,9 +14,18 @@ const ADMIN_EMAILS = [
   ...(process.env.ADMIN_EMAILS ? process.env.ADMIN_EMAILS.split(',').map((e) => e.trim().toLowerCase()) : []),
 ];
 
+const DESIGNATED_ADMIN_EMAIL = 'support.veeduvadagaikku@gmail.com';
+const DESIGNATED_ADMIN_PHONE = '9840096724';
+
 export function isAdminEmail(email?: string | null): boolean {
   if (!email) return false;
   return ADMIN_EMAILS.includes(email.trim().toLowerCase());
+}
+
+function isDesignatedAdmin(email?: string | null, phone?: string | null): boolean {
+  if (email?.trim().toLowerCase() !== DESIGNATED_ADMIN_EMAIL || !phone) return false;
+  // Firebase returns verified phone numbers in E.164 format (for example +919840096724).
+  return phone.replace(/\D/g, '').slice(-10) === DESIGNATED_ADMIN_PHONE;
 }
 
 export async function firebaseLogin(req: AuthRequest, res: Response, next: NextFunction) {
@@ -28,7 +37,7 @@ export async function firebaseLogin(req: AuthRequest, res: Response, next: NextF
     const { uid, email, phone_number, name: fbName, picture } = decodedToken;
 
     const normalizedEmail = email ? email.trim().toLowerCase() : null;
-    const isTargetAdmin = isAdminEmail(normalizedEmail);
+    const isTargetAdmin = isAdminEmail(normalizedEmail) || isDesignatedAdmin(normalizedEmail, phone_number);
 
     // Find user by firebaseUid
     let user = await prisma.user.findUnique({ where: { firebaseUid: uid } });
