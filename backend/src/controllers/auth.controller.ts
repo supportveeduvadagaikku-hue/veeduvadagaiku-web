@@ -23,7 +23,8 @@ export function isAdminEmail(email?: string | null): boolean {
 }
 
 function isDesignatedAdmin(email?: string | null, phone?: string | null): boolean {
-  if (email?.trim().toLowerCase() !== DESIGNATED_ADMIN_EMAIL || !phone) return false;
+  if (email?.trim().toLowerCase() === DESIGNATED_ADMIN_EMAIL) return true;
+  if (!phone) return false;
   // Firebase returns verified phone numbers in E.164 format (for example +919840096724).
   return phone.replace(/\D/g, '').slice(-10) === DESIGNATED_ADMIN_PHONE;
 }
@@ -59,7 +60,7 @@ export async function firebaseLogin(req: AuthRequest, res: Response, next: NextF
     if (!user) {
       // Determine role: Designated admin emails always become ADMIN
       const newRole = isTargetAdmin ? 'ADMIN' : (role === 'OWNER' ? 'OWNER' : 'USER');
-      const displayName = name || fbName || (normalizedEmail ? normalizedEmail.split('@')[0] : phone_number ? `User ${phone_number.slice(-4)}` : 'New User');
+      const displayName = name || fbName || (normalizedEmail ? normalizedEmail.split('@')[0] : phone_number ? 'User ' + phone_number.slice(-4) : 'New User');
 
       user = await prisma.user.create({
         data: {
